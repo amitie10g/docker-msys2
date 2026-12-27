@@ -5,17 +5,19 @@ on:
    - cron: '0 12 * */1 0'
   workflow_dispatch:
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
         WIN_VER:
-        - ltsc2022
-        - ltsc2025
-        - 20H2
-        - 2004
-    runs-on: windows-2025
+        - 2025
+        - 2022
+    runs-on: windows-${{ matrix.WIN_VER }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,25 +38,18 @@ jobs:
       - name: Build
         shell: cmd
         run: >
-          docker build
-          --build-arg VERSION=${{ matrix.WIN_VER }}
-          --tag=${{ secrets.DOCKERHUB_USERNAME }}/${{ vars.IMG_NAME }}:${{ matrix.WIN_VER }}
-          --tag=ghcr.io/${{ github.repository_owner }}/${{ vars.IMG_NAME }}:${{ matrix.WIN_VER }}
-          --isolation=hyperv
+          docker buildx build
+          --build-arg VERSION=ltsc${{ matrix.WIN_VER }}
+          --tag=${{ secrets.DOCKERHUB_USERNAME }}/${{ vars.IMG_NAME }}:ltsc${{ matrix.WIN_VER }}
+          --tag=ghcr.io/${{ github.repository_owner }}/${{ vars.IMG_NAME }}:ltsc${{ matrix.WIN_VER }}
           .
 
       - name: Tag latest Windows version
         if: strategy.job-index == 0
         shell: cmd
         run: |
-          docker tag ${{ secrets.DOCKERHUB_USERNAME }}/${{ vars.IMG_NAME }}:${{ matrix.WIN_VER }} ${{ secrets.DOCKERHUB_USERNAME }}/${{ vars.IMG_NAME }}
-          docker tag ghcr.io/${{ github.repository_owner }}/${{ vars.IMG_NAME }}:${{ matrix.WIN_VER }} ghcr.io/${{ github.repository_owner }}/${{ vars.IMG_NAME }}
-
-      - name: Tag same images (20H2 -> 2009)
-        if: ${{ matrix.WIN_VER == '20H2' }}
-        run: |
-          docker tag ${{ secrets.DOCKERHUB_USERNAME }}/${{ vars.IMG_NAME }}:${{ matrix.WIN_VER }} docker tag ${{ secrets.DOCKERHUB_USERNAME }}/${{ vars.IMG_NAME }}:2009
-          docker tag ghcr.io/${{ github.repository_owner }}/${{ vars.IMG_NAME }}:${{ matrix.WIN_VER }} ghcr.io/${{ github.repository_owner }}/${{ vars.IMG_NAME }}:2009
+          docker tag ${{ secrets.DOCKERHUB_USERNAME }}/${{ vars.IMG_NAME }}:ltsc${{ matrix.WIN_VER }} ${{ secrets.DOCKERHUB_USERNAME }}/${{ vars.IMG_NAME }}
+          docker tag ghcr.io/${{ github.repository_owner }}/${{ vars.IMG_NAME }}:ltsc${{ matrix.WIN_VER }} ghcr.io/${{ github.repository_owner }}/${{ vars.IMG_NAME }}
 
       - name: Push
         shell: cmd
