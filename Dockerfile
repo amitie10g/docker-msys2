@@ -13,7 +13,8 @@ RUN powershell -Command "[System.Net.ServicePointManager]::SecurityProtocol = [S
 	setx HOME "C:\msys64\home\ContainerUser" && \
 	mklink /J C:\\msys64\\home\\ContainerUser C:\\Users\\ContainerUser
 
-RUN	bash -l -c "pacman -Syuu --needed --noconfirm --noprogressbar" && \
+RUN	bash -l -c "pacman-key --init" && \
+	bash -l -c "pacman -Syuu --needed --noconfirm --noprogressbar" && \
 	bash -l -c "pacman -Syu --needed --noconfirm --noprogressbar" && \
 	bash -l -c "rm -fr /C/Users/ContainerUser/* /var/cache/pacman/pkg/*"
 	
